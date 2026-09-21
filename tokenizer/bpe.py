@@ -31,19 +31,62 @@ class BPETokenizer:
         self.merges = []
         self.vocab = {i: bytes([i]) for i in range(256)}
 
+    def train(self, text, vocab_size):
+        if vocab_size < 256:
+            raise ValueError("vocab_size must be at least 256")
+
+        ids = list(text.encode("utf-8"))
+
+        num_merges = vocab_size - 256;
+
+        for i in range(num_merges):
+            pair_counts = get_pair_counts(ids)
+
+            if not pair_counts:
+                break
+
+            best_pair = max(
+                pair_counts,
+                key=lambda pair:(pair_counts[pair],pair),
+            )
+
+            new_id = 256 + i
+
+            ids = merge_pair(
+                ids,
+                pair=best_pair,
+                new_id=new_id,
+            )
+
+            self.merges.append((best_pair,new_id))
+
+            self.vocab[new_id] = self.vocab[best_pair[0]] + self.vocab[best_pair[1]]
+
+            print(
+                f"merge{i+1}:"
+                f" {best_pair} -> {new_id},"
+                f" count: {pair_counts[best_pair]},"
+            )
+
 if __name__ == "__main__":
-    ids = [1,2,1,2,1,2]
+    tokenizer = BPETokenizer()
 
-    counts = get_pair_counts(ids)
+    text = """
+    hello hello hello
+    transformer transformer transformer
+    machine learning machine learning
+    """
 
-    print(counts)
-
-    ids = [1, 2, 1, 2, 3]
-
-    result = merge_pair(
-        ids,
-        pair=(1, 2),
-        new_id=100,
+    tokenizer.train(
+        text=text,
+        vocab_size=270,
     )
 
-    print(result)
+    for token_id in range(256, 270):
+        token_bytes = tokenizer.vocab[token_id]
+
+        print(
+            token_id,
+            token_bytes,
+            token_bytes.decode("utf-8", errors="replace"),
+        )
