@@ -68,25 +68,56 @@ class BPETokenizer:
                 f" count: {pair_counts[best_pair]},"
             )
 
+    def encode(self,text):
+        ids = list(text.encode("utf-8"))
+
+        for pair, new_id in self.merges:
+            ids = merge_pair(
+                ids,
+                pair=pair,
+                new_id=new_id,
+            )
+
+        return ids
+
+    def decode(self,ids):
+        token_bytes = b"".join(
+            self.vocab[token_id]
+            for token_id in ids
+        )
+
+        return token_bytes.decode(
+            "utf-8",
+            errors="replace",
+        )
+
 if __name__ == "__main__":
     tokenizer = BPETokenizer()
 
-    text = """
-    hello hello hello
+    training_text = """
+    hello hello hello hello
     transformer transformer transformer
     machine learning machine learning
+    你好你好你好
     """
 
     tokenizer.train(
-        text=text,
-        vocab_size=270,
+        training_text,
+        vocab_size=280,
     )
 
-    for token_id in range(256, 270):
-        token_bytes = tokenizer.vocab[token_id]
+    text = "hello transformer 你好"
 
-        print(
-            token_id,
-            token_bytes,
-            token_bytes.decode("utf-8", errors="replace"),
-        )
+    ids = tokenizer.encode(text)
+
+    print()
+    print("Original:")
+    print(text)
+
+    print()
+    print("Token IDs:")
+    print(ids)
+
+    print()
+    print("Decoded:")
+    print(tokenizer.decode(ids))
